@@ -163,4 +163,14 @@ concept HasRegisteredPage = requires(T app) {
     { app.RegisteredPage() } -> std::same_as<RegisteredPage>;
 };
 
+// Optional UI capability (sru-70): an app may add its own section to the
+// Audio page, beneath the device rows -- the AudioPageSnapshot::appSection
+// graft, populated by RuntimeMainComponent after every audio refresh. Its
+// actions reach the app's own surface like any action not named
+// `runtime.*`. Detected like HasRegisteredPage above.
+template <typename T>
+concept HasAudioPageSection = requires(T app, ui::Bounds bounds) {
+    { app.AudioPageSection(bounds) } -> std::same_as<ui::Subtree>;
+};
+
 }  // namespace synth

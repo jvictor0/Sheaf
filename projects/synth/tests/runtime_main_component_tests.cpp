@@ -236,6 +236,33 @@ struct RegisteredPageApp
 // A surface that additionally implements
 // ui::ExtentAwareSurface and resolves its BuildTree() root against whatever
 // extent it was last offered, instead of a compiled-in size.
+// sru-70: an app with its own Audio page section.
+struct AudioSectionApp
+{
+    static synth::RuntimeConfig Config()
+    {
+        return synth::RuntimeConfig{.appName = "AudioSectionAppTest", .uiWidth = 900, .uiHeight = 560};
+    }
+
+    void Init(synth::AppContext*) {}
+    void ProcessBlock(synth::AudioBlock&) {}
+
+    synth::ui::Surface& PortableSurface()
+    {
+        return surface;
+    }
+
+    synth::ui::Subtree AudioPageSection(synth::ui::Bounds)
+    {
+        synth::ui::Builder builder;
+        builder.Rootless();
+        builder.Button("app.audio.mode", "Mod", synth::ui::Action::Named("app.audio.mode"), synth::ui::ControlStyle{});
+        return builder.BuildSubtree();
+    }
+
+    FakeAppSurface surface;
+};
+
 class ExtentAwareAppSurface final : public synth::ui::Surface, public synth::ui::ExtentAwareSurface
 {
 public:
@@ -1151,6 +1178,45 @@ void TestAudioPageButtonTakesTheAppsOwnNameWhenSet()
 // File, and selecting it shows the app-built tree spliced with its declared
 // nested layout preserved (the nested-layout assertion pattern, reused
 // against the whole registered page rather than an audio-page section).
+// sru-70. The services here replace the whole snapshot on refresh, as the
+// browser host's do, so the section must be re-grafted after every refresh.
+struct SnapshotReplacingServices : FakeServices
+{
+    void RefreshAudio(synth::runtime_ui::AudioPageSnapshot& snapshot)
+    {
+        ++audioRefreshCount;
+        snapshot = synth::runtime_ui::AudioPageSnapshot{};
+    }
+};
+
+void TestAppAudioPageSectionSurvivesRefreshAndRoutesToTheApp()
+{
+    AudioSectionApp app;
+    SnapshotReplacingServices services;
+    synth::runtime_ui::RuntimeMainComponent<AudioSectionApp, SnapshotReplacingServices> component{app, services};
+    component.Refresh();
+    component.Refresh();
+    Require(services.audioRefreshCount >= 2, "the services really replaced the snapshot twice");
+    component.DispatchAction(synth::ui::Action::Named(synth::runtime_ui::Actions::kSidebarAudio));
+    const synth::ui::NodeTree tree = component.BuildTree();
+    Require(FindNodeById(tree, synth::runtime_ui::NodeIds::kAudioAppSection) != nullptr,
+            "the Audio page carries the app's section after refreshes that replaced the snapshot");
+    Require(FindNodeById(tree, "app.audio.mode") != nullptr, "the app's own control is in the section");
+
+    const int before = app.surface.dispatchCount;
+    component.DispatchAction(synth::ui::Action::Named("app.audio.mode"));
+    Require(app.surface.dispatchCount == before + 1 && app.surface.lastAction == "app.audio.mode",
+            "the section's action reaches the app's own surface");
+
+    FakeApp plain;
+    FakeServices plainServices;
+    synth::runtime_ui::RuntimeMainComponent<FakeApp, FakeServices> plainComponent{plain, plainServices};
+    plainComponent.Refresh();
+    plainComponent.DispatchAction(synth::ui::Action::Named(synth::runtime_ui::Actions::kSidebarAudio));
+    Require(FindNodeById(plainComponent.BuildTree(), synth::runtime_ui::NodeIds::kAudioAppSection) == nullptr,
+            "an app without AudioPageSection gets no section");
+}
+
 void TestRegisteredPageButtonRendersAfterFileAndRoutesToSplicedAppTree()
 {
     RegisteredPageApp app;
@@ -1427,6 +1493,8 @@ int main()
         TestAudioPageButtonTakesTheAppsOwnNameWhenSet);
     Run("TestRegisteredPageButtonRendersAfterFileAndRoutesToSplicedAppTree",
         TestRegisteredPageButtonRendersAfterFileAndRoutesToSplicedAppTree);
+    Run("TestAppAudioPageSectionSurvivesRefreshAndRoutesToTheApp",
+        TestAppAudioPageSectionSurvivesRefreshAndRoutesToTheApp);
     Run("TestWizardDiscoveryCacheRecomputesOnlyForCachedSnapshotChanges",
         TestWizardDiscoveryCacheRecomputesOnlyForCachedSnapshotChanges);
     Run("TestRejectsASurfaceTooShortForTheRuntimeSidebar",

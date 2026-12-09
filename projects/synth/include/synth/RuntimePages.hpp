@@ -317,7 +317,8 @@ struct AudioPageSnapshot
     // an app may append a section beneath the device rows, confined
     // to the page's remaining area (BuildAudioPageTree hands it that area's
     // resolved Bounds). Default empty -> the audio page renders exactly as
-    // before; no app registration surface populates this yet.
+    // before. An app populates it by defining AudioPageSection()
+    // (HasAudioPageSection, AppConcepts.hpp; RuntimeMainComponent::Refresh).
     // A NodeTree return here would
     // splice via Splice(NodeTree), which carries no layout map (see
     // Splice(NodeTree) in PortableUIBuilders.hpp) -- any nested Row/Column

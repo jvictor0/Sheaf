@@ -352,6 +352,15 @@ public:
         deadlineMaximum_.Write(static_cast<float>(services_.DeadlineSamplePercent()));
         sidebarSurface_.SetDeadlinePercent(deadlineMaximum_.Max());
         services_.RefreshAudio(audioSurface_.Snapshot());
+        // After the services, which may replace the whole snapshot (the
+        // browser host does, BrowserRuntimeMainServices::RefreshAudio), so
+        // the app's section survives every refresh on every host (sru-70).
+        if constexpr (HasAudioPageSection<App>)
+        {
+            audioSurface_.Snapshot().appSection = [this](ui::Bounds bounds) {
+                return app_.AudioPageSection(bounds);
+            };
+        }
         services_.RefreshFile(fileSurface_.Snapshot());
         services_.RefreshControllers(controllersSurface_);
         sidebarSurface_.SetControllersWarning(!controllersSurface_.Discovery().available.empty());
