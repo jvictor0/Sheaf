@@ -199,7 +199,7 @@
     "formal/support/source_filter_coefficients.cpp": "aadbc78b86eeec98386f2e00374db2ff5335d1a97bbf6ff1eff3d293fce53c06",
     "include/synth/DspBuffers.hpp": "27f0be7187a2cbc7c67ff22b2e1514b76ff81a83aeb2e360ab824fd9f2d4a4f1",
     "../../../../app/dsp/Fuegoize.hpp": "8eb8b85026d5e1adfd17895d041eaabcdf57ad731619a5c838491f22da5f49b3",
-    "../../../../app/vst/FroggersPluginProcessor.cpp": "92930f2fb001c810fef61fc9f35d0d70027fd77beb92e016efa589da174fc69d",
+    "../../../../app/vst/FroggersPluginProcessor.cpp": "ba31666a4263424aa1cccac7cc52d34cbe23676e9fad103e925fa2a48da05668",
     "include/synth/DspRateConversion.hpp": "8b8b15b11638400a49800a834e85e89056535ec678aa07eaa6d47fb2c0d6074f"
   },
   "contracts": [
